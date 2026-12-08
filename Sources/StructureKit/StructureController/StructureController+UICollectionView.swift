@@ -12,14 +12,22 @@ import UIKit
 
 extension StructureController {
     
-    internal func performCollectionViewReload(_ collectionView: UICollectionView, diff: StructureDiffer, animation: CollectionAnimationRule) {
+    internal func performCollectionViewReload(
+        _ collectionView: UICollectionView,
+        diff: StructureDiffer,
+        animation: CollectionAnimationRule,
+        applyStructure: @escaping () -> Void
+    ) {
             
         if diff.isEmpty {
+            applyStructure()
             self.reloadCompleted()
             return print("[StrucutreKit] ♻️ Skip reloading. StructureDiffer is empty")
         }
         
         collectionView.performBatchUpdates({
+            // UIKit may lay out the old index paths before entering the updates block.
+            applyStructure()
             
             for movement in diff.sectionsToMove {
                 collectionView.moveSection(movement.from, toSection: movement.to)

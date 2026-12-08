@@ -237,29 +237,38 @@ final public class StructureController: NSObject {
             nextStructure = newStructure
             return
         }
-        if collectionAnimationRule.enabled && collectionView.window != nil {
-            reloadInProgress = true
-            do {
-                previousStructure = structureCast
-                structureCast = newStructure.cast(for: structureView)
-                structure = newStructure
-                if previousStructure.isEmpty || !self.structure(in: collectionView, isEqualTo: previousStructure) {
-                    reloadInProgress = false
-                    return collectionView.reloadData()
-                }
-                let diff = try StructureDiffer(from: previousStructure, to: newStructure, structureView: .collectionView(collectionView))
-                performCollectionViewReload(collectionView, diff: diff, animation: collectionAnimationRule)
-            } catch let error {
-                reloadInProgress = false
-                NSLog("StructureController: Can not reload animated. %@", error.localizedDescription)
-                collectionView.reloadData()
-            }
-        } else {
-            structureCast = newStructure.cast(for: structureView)
-            structure = newStructure
-            reloadInProgress = false
-            collectionView.reloadData()
+
+        reloadInProgress = true
+        let applyStructure = {
+            self.structureCast = newStructure.cast(for: self.structureView)
+            self.structure = newStructure
         }
+
+        if collectionAnimationRule.enabled && collectionView.window != nil {
+            previousStructure = structureCast
+            if !previousStructure.isEmpty && structure(in: collectionView, isEqualTo: previousStructure) {
+                do {
+                    let diff = try StructureDiffer(
+                        from: previousStructure,
+                        to: newStructure,
+                        structureView: .collectionView(collectionView)
+                    )
+                    performCollectionViewReload(
+                        collectionView,
+                        diff: diff,
+                        animation: collectionAnimationRule,
+                        applyStructure: applyStructure
+                    )
+                    return
+                } catch {
+                    NSLog("StructureController: Can not reload animated. %@", error.localizedDescription)
+                }
+            }
+        }
+
+        applyStructure()
+        collectionView.reloadData()
+        reloadCompleted()
     }
     
     internal func reloadCompleted() {

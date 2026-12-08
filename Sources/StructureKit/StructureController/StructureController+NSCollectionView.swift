@@ -12,9 +12,15 @@ import Cocoa
 
 extension StructureController {
     
-    internal func performCollectionViewReload(_ collectionView: NSCollectionView, diff: StructureDiffer, animation: CollectionAnimationRule) {
+    internal func performCollectionViewReload(
+        _ collectionView: NSCollectionView,
+        diff: StructureDiffer,
+        animation: CollectionAnimationRule,
+        applyStructure: @escaping () -> Void
+    ) {
             
         if diff.isEmpty {
+            applyStructure()
             DispatchQueue.main.async {
                 self.reloadCompleted()
             }
@@ -22,6 +28,7 @@ extension StructureController {
         }
         
         collectionView.animator().performBatchUpdates({
+            applyStructure()
             
             for movement in diff.sectionsToMove {
                 collectionView.moveSection(movement.from, toSection: movement.to)
